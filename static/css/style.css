@@ -1,0 +1,168 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #183153;
+    background: #f5f8fd;
+}
+
+.main-nav {
+    background: #123b70;
+    padding: 15px 0;
+}
+
+.navbar-brand span {
+    color: #8fc5ff;
+}
+
+.hero-section {
+    background: linear-gradient(120deg, #123b70, #2677c9);
+    color: white;
+    padding: 85px 0;
+}
+
+.hero-tag {
+    background: #ffffff25;
+    border: 1px solid #ffffff55;
+    padding: 8px 15px;
+    border-radius: 30px;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.hero-section p {
+    color: #e1edff;
+    max-width: 550px;
+}
+
+.printer-card {
+    background: white;
+    color: #183153;
+    padding: 40px 20px;
+    border-radius: 20px;
+    box-shadow: 0 15px 40px #071c3b40;
+}
+
+.printer-icon {
+    font-size: 85px;
+    margin-bottom: 15px;
+}
+
+.service-card {
+    background: white;
+    border-radius: 15px;
+    padding: 30px 20px;
+    text-align: center;
+    height: 100%;
+    box-shadow: 0 5px 20px #123b7010;
+    transition: 0.3s;
+}
+
+.service-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 25px #123b7020;
+}
+
+.service-icon {
+    font-size: 42px;
+    margin-bottom: 15px;
+}
+
+.service-card strong {
+    color: #1670ce;
+}
+
+.upload-card {
+    max-width: 700px;
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 8px 30px #123b7015;
+}
+
+.upload-area {
+    display: block;
+    padding: 35px;
+    text-align: center;
+    border: 2px dashed #8bb8ed;
+    border-radius: 15px;
+    background: #f5f9ff;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.upload-area:hover {
+    background: #eaf3ff;
+    border-color: #1670ce;
+}
+
+.btn-primary {
+    background: #176bc0;
+    border-color: #176bc0;
+}
+
+.btn-primary:hover {
+    background: #104f91;
+}
+
+.info-card {
+    background: #eff6ff;
+    padding: 20px;
+    border-radius: 12px;
+    height: 100%;
+    overflow-wrap: anywhere;
+}
+
+.info-card small {
+    color: #657b96;
+}
+
+.pdf-frame {
+    border: 1px solid #d5dfeb;
+    border-radius: 10px;
+    background: white;
+}
+
+.payment-card {
+    max-width: 550px;
+    border-radius: 20px;
+}
+
+.order-summary {
+    background: #f0f6ff;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.order-summary p {
+    margin-bottom: 10px;
+}
+
+.footer {
+    background: #102e55;
+    color: white;
+    padding: 30px 0;
+}
+
+.footer p {
+    color: #c7d8ec;
+}
+
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 55px 0;
+    }
+
+    .upload-card {
+        padding: 22px;
+    }
+
+    .hero-section h1 {
+        font-size: 38px;
+    }
+}
