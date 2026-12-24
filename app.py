@@ -1,5 +1,7 @@
 import os
 import uuid
+import base64
+import io
 from urllib.parse import urlencode
 
 import qrcode
@@ -38,11 +40,20 @@ UPI_ID = os.environ.get("XEROX_UPI_ID", "dikshyabohara81@oksbi").strip()
 UPI_NAME = os.environ.get("XEROX_UPI_NAME", "Xerox Shop").strip()
 BW_PRICE = 2
 COLOR_PRICE = 5
+PUBLIC_BASE_URL = "https://xerox-qr-system.onrender.com"
 
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    website_url = os.environ.get("PUBLIC_BASE_URL", PUBLIC_BASE_URL).strip()
+    website_url = website_url.rstrip("/") + "/"
+
+    qr = qrcode.make(website_url)
+    buffer = io.BytesIO()
+    qr.save(buffer, format="PNG")
+    qr_code = base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+    return render_template("index.html", qr_code=qr_code)
 
 
 @app.route("/upload", methods=["POST"])
@@ -189,4 +200,4 @@ def file_too_large(error):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True)
