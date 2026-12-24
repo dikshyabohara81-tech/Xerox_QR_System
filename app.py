@@ -45,8 +45,7 @@ PUBLIC_BASE_URL = "https://xerox-qr-system.onrender.com"
 
 @app.route("/")
 def home():
-    website_url = os.environ.get("PUBLIC_BASE_URL", PUBLIC_BASE_URL).strip()
-    website_url = website_url.rstrip("/") + "/"
+    website_url = PUBLIC_BASE_URL.rstrip("/") + "/"
 
     qr = qrcode.make(website_url)
     buffer = io.BytesIO()
@@ -200,4 +199,8 @@ def file_too_large(error):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "5000")),
+        debug=False,
+    )
