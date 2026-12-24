@@ -1,5 +1,8 @@
+qrcode[pil]
+
 Flask
 qrcode
 Pillow
 opencv-python
 pypdf
+gunicorn
