@@ -43,6 +43,28 @@ COLOR_PRICE = 5
 PUBLIC_BASE_URL = "https://xerox-qr-system.onrender.com"
 
 
+def get_upi_apps(upi_url):
+    apps = (
+        ("Google Pay", "G", "com.google.android.apps.nbu.paisa.user"),
+        ("PhonePe", "P", "com.phonepe.app"),
+        ("Paytm", "₹", "net.one97.paytm"),
+        ("BHIM", "B", "in.org.npci.upiapp"),
+        ("Amazon Pay", "A", "com.amazon.mShop.android.shopping"),
+    )
+    upi_query = upi_url.split("?", 1)[1]
+    return [
+        {
+            "name": name,
+            "mark": mark,
+            "intent_url": (
+                "intent://pay?" + upi_query
+                + "#Intent;scheme=upi;package=" + package + ";end"
+            ),
+        }
+        for name, mark, package in apps
+    ]
+
+
 @app.route("/")
 def home():
     website_url = PUBLIC_BASE_URL.rstrip("/") + "/"
@@ -164,11 +186,14 @@ def payment():
         "cu": "INR",
         "tn": "QuickPrint-{}".format(order["order_id"]),
     }
-    qr = qrcode.make("upi://pay?" + urlencode(upi_data))
+    upi_url = "upi://pay?" + urlencode(upi_data)
+    qr = qrcode.make(upi_url)
 
     qr_filename = order["order_id"] + ".png"
     qr.save(os.path.join(QR_FOLDER, qr_filename))
     order["qr_filename"] = qr_filename
+    order["upi_url"] = upi_url
+    order["upi_apps"] = get_upi_apps(upi_url)
     session["order"] = order
 
     return render_template("payment.html", order=order)
@@ -188,6 +213,10 @@ def payment_status():
     order = session.get("order")
     if not order:
         return redirect(url_for("home"))
+
+    if order.get("upi_url") and not order.get("upi_apps"):
+        order["upi_apps"] = get_upi_apps(order["upi_url"])
+        session["order"] = order
 
     return render_template("payment.html", order=order)
 

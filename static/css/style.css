@@ -143,6 +143,91 @@ body {
     margin-bottom: 10px;
 }
 
+.payment-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 5px;
+    margin: 18px 0;
+    background: #edf3fa;
+    border-radius: 12px;
+}
+
+.payment-option {
+    min-height: 44px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #526981;
+    font-weight: 600;
+}
+
+.payment-option.active {
+    background: white;
+    color: #176bc0;
+    box-shadow: 0 3px 10px #123b7017;
+}
+
+.payment-panel {
+    min-height: 250px;
+}
+
+.qr-image {
+    border-radius: 12px;
+    background: white;
+}
+
+.upi-app-list {
+    display: grid;
+    gap: 9px;
+}
+
+.upi-app {
+    display: grid;
+    grid-template-columns: 44px 1fr 20px;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 12px;
+    border: 1px solid #dde7f2;
+    border-radius: 12px;
+    color: #183153;
+    text-decoration: none;
+    background: white;
+}
+
+.upi-app:hover {
+    border-color: #176bc0;
+    background: #f7fbff;
+    color: #176bc0;
+}
+
+.upi-app-mark {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 10px;
+    background: #176bc0;
+    color: white;
+    font-weight: 800;
+}
+
+.generic-upi-mark {
+    background: #183153;
+    font-size: 12px;
+}
+
+.upi-app-name {
+    font-weight: 700;
+}
+
+.upi-app-arrow {
+    font-size: 28px;
+    line-height: 1;
+    text-align: center;
+}
+
 .footer {
     background: #102e55;
     color: white;
