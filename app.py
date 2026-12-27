@@ -2,7 +2,7 @@ import os
 import uuid
 import base64
 import io
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import qrcode
 from flask import (
@@ -52,13 +52,16 @@ def get_upi_apps(upi_url):
         ("Amazon Pay", "A", "com.amazon.mShop.android.shopping"),
     )
     upi_query = upi_url.split("?", 1)[1]
+    fallback_url = quote(upi_url, safe="")
     return [
         {
             "name": name,
             "mark": mark,
+            "upi_url": upi_url,
             "intent_url": (
                 "intent://pay?" + upi_query
-                + "#Intent;scheme=upi;package=" + package + ";end"
+                + "#Intent;scheme=upi;package=" + package
+                + ";S.browser_fallback_url=" + fallback_url + ";end"
             ),
         }
         for name, mark, package in apps

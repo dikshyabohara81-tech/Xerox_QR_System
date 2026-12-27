@@ -49,17 +49,22 @@
             </p>
         </section>
         <section class="payment-panel d-none" id="upi-payment">
+            <p class="text-center small text-muted mb-3" id="upi-platform-help">
+                Choose an app to open your UPI payment.
+            </p>
             <div class="upi-app-list">
                 {% for app in order.upi_apps %}
-                    <a class="upi-app" href="{{ app.intent_url }}">
+                    <a class="upi-app app-specific-upi"
+                       href="{{ app.upi_url }}"
+                       data-android-href="{{ app.intent_url }}">
                         <span class="upi-app-mark">{{ app.mark }}</span>
                         <span class="upi-app-name">{{ app.name }}</span>
                         <span class="upi-app-arrow" aria-hidden="true">&#8250;</span>
                     </a>
                 {% endfor %}
-                <a class="upi-app" href="{{ order.upi_url }}">
+                <a class="upi-app generic-upi-option" href="{{ order.upi_url }}">
                     <span class="upi-app-mark generic-upi-mark">UPI</span>
-                    <span class="upi-app-name">Choose another UPI app</span>
+                    <span class="upi-app-name">Open your UPI app</span>
                     <span class="upi-app-arrow" aria-hidden="true">&#8250;</span>
                 </a>
             </div>
