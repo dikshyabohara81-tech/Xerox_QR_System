@@ -186,7 +186,7 @@ def payment():
         "cu": "INR",
         "tn": "QuickPrint-{}".format(order["order_id"]),
     }
-    upi_url = "upi://pay?" + urlencode(upi_data)
+    upi_url = "upi://pay?" + urlencode(upi_data, safe="@")
     qr = qrcode.make(upi_url)
 
     qr_filename = order["order_id"] + ".png"
