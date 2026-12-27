@@ -36,7 +36,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "local-quickprint-dev-key")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
-UPI_ID = os.environ.get("XEROX_UPI_ID", "dikshyabohara81@oksbi").strip()
+UPI_ID = "dikshyabohara81@oksbi"
 UPI_NAME = os.environ.get("XEROX_UPI_NAME", "Xerox Shop").strip()
 BW_PRICE = 2
 COLOR_PRICE = 5
