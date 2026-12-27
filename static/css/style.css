@@ -133,6 +133,15 @@ body {
     border-radius: 20px;
 }
 
+.shopkeeper-card {
+    max-width: 460px;
+    border-radius: 20px;
+}
+
+.dashboard-card {
+    border-radius: 14px;
+}
+
 .order-summary {
     background: #f0f6ff;
     padding: 20px;

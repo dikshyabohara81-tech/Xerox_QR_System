@@ -17,6 +17,10 @@
             <a class="nav-link" href="/">Home</a>
             <a class="nav-link" href="#services">Services</a>
             <a class="nav-link" href="#upload">Upload</a>
+            <a class="btn btn-outline-light ms-lg-3"
+               href="{{ url_for('shopkeeper_login') }}">
+                Shopkeeper login
+            </a>
         </div>
     </div>
 </nav>
@@ -132,6 +136,9 @@
     <div class="container">
         <h5>QuickPrint</h5>
         <p>Smart Xerox &amp; QR Code Management System</p>
+        <a class="text-light" href="{{ url_for('shopkeeper_login') }}">
+            Shopkeeper login
+        </a>
         <small>&copy; 2026 QuickPrint. All rights reserved.</small>
     </div>
 </footer>

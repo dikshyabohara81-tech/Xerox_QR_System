@@ -1,7 +1,12 @@
+import hmac
 import os
+import secrets
+import sqlite3
 import uuid
 import base64
 import io
+from contextlib import closing
+from functools import wraps
 from urllib.parse import quote, urlencode
 
 import qrcode
@@ -23,24 +28,127 @@ from werkzeug.utils import secure_filename
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 QR_FOLDER = os.path.join(BASE_DIR, "static", "qr")
+INSTANCE_FOLDER = os.path.join(BASE_DIR, "instance")
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(QR_FOLDER, exist_ok=True)
+os.makedirs(INSTANCE_FOLDER, exist_ok=True)
 
 app = Flask(
     __name__,
     template_folder="static/templates",
     static_folder="static",
 )
-app.secret_key = os.environ.get("SECRET_KEY", "local-quickprint-dev-key")
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["DATABASE"] = os.path.join(INSTANCE_FOLDER, "orders.sqlite3")
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
 UPI_ID = "dikshyabohara81@oksbi"
 UPI_NAME = os.environ.get("XEROX_UPI_NAME", "Xerox Shop").strip()
+SHOPKEEPER_USERNAME = os.environ.get("SHOPKEEPER_USERNAME", "")
+SHOPKEEPER_PASSWORD = os.environ.get("SHOPKEEPER_PASSWORD", "")
 BW_PRICE = 2
 COLOR_PRICE = 5
 PUBLIC_BASE_URL = "https://xerox-qr-system.onrender.com"
+
+
+def initialize_database():
+    with closing(sqlite3.connect(app.config["DATABASE"])) as database:
+        database.execute(
+            """
+            CREATE TABLE IF NOT EXISTS orders (
+                order_id TEXT PRIMARY KEY,
+                filename TEXT NOT NULL UNIQUE,
+                original_name TEXT NOT NULL,
+                pages INTEGER NOT NULL,
+                uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                print_type TEXT,
+                copies INTEGER,
+                total REAL,
+                payment_status TEXT NOT NULL DEFAULT 'Not started'
+            )
+            """
+        )
+        database.commit()
+
+
+def save_order(order):
+    with closing(sqlite3.connect(app.config["DATABASE"])) as database:
+        database.execute(
+            """
+            INSERT INTO orders (order_id, filename, original_name, pages)
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                order["order_id"],
+                order["filename"],
+                order["original_name"],
+                order["pages"],
+            ),
+        )
+        database.commit()
+
+
+def update_order_payment(order):
+    with closing(sqlite3.connect(app.config["DATABASE"])) as database:
+        database.execute(
+            """
+            INSERT INTO orders (
+                order_id, filename, original_name, pages, print_type, copies,
+                total, payment_status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(order_id) DO UPDATE SET
+                print_type = excluded.print_type,
+                copies = excluded.copies,
+                total = excluded.total,
+                payment_status = excluded.payment_status
+            """,
+            (
+                order["order_id"],
+                order["filename"],
+                order["original_name"],
+                order["pages"],
+                order["print_type"],
+                order["copies"],
+                order["total"],
+                order["payment_status"],
+            ),
+        )
+        database.commit()
+
+
+def get_orders():
+    with closing(sqlite3.connect(app.config["DATABASE"])) as database:
+        database.row_factory = sqlite3.Row
+        rows = database.execute(
+            "SELECT * FROM orders ORDER BY uploaded_at DESC, order_id DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_order_by_filename(filename):
+    with closing(sqlite3.connect(app.config["DATABASE"])) as database:
+        database.row_factory = sqlite3.Row
+        row = database.execute(
+            "SELECT * FROM orders WHERE filename = ?",
+            (filename,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def shopkeeper_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if not session.get("shopkeeper_logged_in"):
+            return redirect(url_for("shopkeeper_login"))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+initialize_database()
 
 
 def get_upi_apps(upi_url):
@@ -103,14 +211,15 @@ def upload():
 
     try:
         file.save(filepath)
-        reader = PdfReader(filepath)
+        with open(filepath, "rb") as pdf_file:
+            reader = PdfReader(pdf_file)
 
-        if reader.is_encrypted:
-            raise ValueError("Password-protected PDFs are not supported.")
+            if reader.is_encrypted:
+                raise ValueError("Password-protected PDFs are not supported.")
 
-        pages = len(reader.pages)
-        if pages < 1:
-            raise ValueError("The PDF has no pages.")
+            pages = len(reader.pages)
+            if pages < 1:
+                raise ValueError("The PDF has no pages.")
     except (OSError, PdfReadError, ValueError) as error:
         if os.path.exists(filepath):
             os.remove(filepath)
@@ -118,12 +227,21 @@ def upload():
         flash("Unable to read PDF: {}".format(error))
         return redirect(url_for("home"))
 
-    session["order"] = {
+    order = {
         "order_id": order_id,
         "filename": filename,
         "original_name": original_name,
         "pages": pages,
     }
+    try:
+        save_order(order)
+    except sqlite3.Error:
+        app.logger.exception("Unable to save uploaded order %s", order_id)
+        os.remove(filepath)
+        flash("Unable to save the order. Please try again.")
+        return redirect(url_for("home"))
+
+    session["order"] = order
     return redirect(url_for("preview"))
 
 
@@ -194,6 +312,7 @@ def payment():
 
     qr_filename = order["order_id"] + ".png"
     qr.save(os.path.join(QR_FOLDER, qr_filename))
+    update_order_payment(order)
     order["qr_filename"] = qr_filename
     order["upi_url"] = upi_url
     order["upi_apps"] = get_upi_apps(upi_url)
@@ -222,6 +341,60 @@ def payment_status():
         session["order"] = order
 
     return render_template("payment.html", order=order)
+
+
+@app.route("/shopkeeper/login", methods=["GET", "POST"])
+def shopkeeper_login():
+    configured = bool(SHOPKEEPER_USERNAME and SHOPKEEPER_PASSWORD)
+    if request.method == "POST":
+        if not configured:
+            flash("Shopkeeper login is not configured on the server.")
+            return render_template("login.html", configured=False), 503
+
+        username_matches = hmac.compare_digest(
+            request.form.get("username", "").encode("utf-8"),
+            SHOPKEEPER_USERNAME.encode("utf-8"),
+        )
+        password_matches = hmac.compare_digest(
+            request.form.get("password", "").encode("utf-8"),
+            SHOPKEEPER_PASSWORD.encode("utf-8"),
+        )
+        if username_matches and password_matches:
+            session.clear()
+            session["shopkeeper_logged_in"] = True
+            return redirect(url_for("shopkeeper_dashboard"))
+
+        flash("Incorrect username or password.")
+
+    return render_template("login.html", configured=configured)
+
+
+@app.route("/shopkeeper/logout", methods=["POST"])
+@shopkeeper_required
+def shopkeeper_logout():
+    session.clear()
+    return redirect(url_for("shopkeeper_login"))
+
+
+@app.route("/shopkeeper/dashboard")
+@shopkeeper_required
+def shopkeeper_dashboard():
+    return render_template("dashboard.html", orders=get_orders())
+
+
+@app.route("/shopkeeper/document/<filename>")
+@shopkeeper_required
+def shopkeeper_document(filename):
+    order = get_order_by_filename(filename)
+    if not order:
+        abort(404)
+
+    return send_from_directory(
+        UPLOAD_FOLDER,
+        order["filename"],
+        as_attachment=True,
+        download_name=order["original_name"],
+    )
 
 
 @app.errorhandler(413)
